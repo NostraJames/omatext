@@ -1,0 +1,9 @@
+{
+  "title": "Messages",
+  "unread": { "one": "%1 unread message", "other": "%1 unread messages" },
+  "none": "No unread messages",
+  "open": "Open Omatext",
+  "notConnected": "iPhone not connected",
+  "notRunning": "Omatext isn't running",
+  "group": "to %1"
+}

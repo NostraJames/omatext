@@ -1,0 +1,12 @@
+[Unit]
+Description=Omatext: text through your iPhone over Bluetooth
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/omatext daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

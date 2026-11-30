@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "omatext.bar",
+  "name": "Omatext",
+  "version": "0.2.0",
+  "author": "Omatext",
+  "license": "MIT",
+  "description": "Unread iPhone messages from Omatext in the bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Omatext",
+    "description": "Shows how many iPhone messages are unread; click to see them and open one.",
+    "category": "Status",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

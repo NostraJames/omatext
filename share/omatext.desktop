@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Omatext
+Comment=Text through your iPhone over Bluetooth
+Comment[da]=Send beskeder via din iPhone over Bluetooth
+Keywords=sms;imessage;messages;text;iphone;
+Exec=omatext
+Icon=omatext
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupWMClass=omatext

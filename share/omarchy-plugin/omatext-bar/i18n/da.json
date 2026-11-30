@@ -1,0 +1,9 @@
+{
+  "title": "Beskeder",
+  "unread": { "one": "%1 ulæst besked", "other": "%1 ulæste beskeder" },
+  "none": "Ingen ulæste beskeder",
+  "open": "Åbn Omatext",
+  "notConnected": "iPhone ikke forbundet",
+  "notRunning": "Omatext kører ikke",
+  "group": "til %1"
+}
