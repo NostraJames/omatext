@@ -52,6 +52,16 @@ class Threads(ListView):
     pass
 
 
+class Log(RichLog):
+    """RichLog wraps when a line is written, so redraw the chat when the width changes."""
+
+    def on_resize(self, ev):
+        if ev.size.width != getattr(self, "last_w", None):
+            self.last_w = ev.size.width
+            if self.app.is_running:
+                self.app.call_after_refresh(self.app.show_thread)
+
+
 class OmatextTui(App):
     TITLE = "OMATEXT"
     ENABLE_COMMAND_PALETTE = False
@@ -98,7 +108,7 @@ class OmatextTui(App):
                 yield Static("", id="status")
                 yield Threads(id="threads")
             with Vertical():
-                yield RichLog(id="log", markup=True, wrap=True)
+                yield Log(id="log", markup=True, wrap=True, min_width=1)
                 yield Static("", id="error")
                 yield Input(placeholder="Type a message, Enter to send", id="input")
         yield Footer()
@@ -107,6 +117,7 @@ class OmatextTui(App):
         self.query_one("#status").border_title = "Phone"
         self.query_one("#threads").border_title = "1 Chats"
         self.query_one("#log").border_title = "2 Messages"
+        self.query_one("#log").styles.overflow_x = "hidden"
         self.query_one("#input").border_title = "3 Write"
         self.refresh_data(force=True)
         self.set_interval(1.0, self.refresh_data)

@@ -103,7 +103,7 @@ ApplicationWindow {
     Shortcut { sequences: ["Ctrl+Down", "Alt+Down"]; enabled: !win.dialogOpen; onActivated: win.moveThread(1) }
     Shortcut { sequence: "Ctrl+O"; enabled: !win.dialogOpen && win.current !== null; onActivated: win.popOut(backend.currentKey) }
     Shortcut { sequence: "Ctrl+R"; enabled: !win.dialogOpen; onActivated: backend.reconnect() }
-    Shortcut { sequence: "Ctrl+,"; enabled: !win.dialogOpen; onActivated: settings.open() }
+    Shortcut { sequence: "Ctrl+P"; enabled: !win.dialogOpen; onActivated: settings.open() }
     Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: backend.setTextScale(backend.textScale + 0.1) }
     Shortcut { sequence: "Ctrl+-"; onActivated: backend.setTextScale(backend.textScale - 0.1) }
     Shortcut { sequence: "Ctrl+0"; onActivated: backend.setTextScale(1) }
@@ -178,7 +178,7 @@ ApplicationWindow {
                             focusPolicy: Qt.NoFocus
                             Material.roundedScale: theme.radius
                             ToolTip.visible: hovered
-                            ToolTip.text: qsTr("Settings (Ctrl+,)")
+                            ToolTip.text: qsTr("Settings (Ctrl+P)")
                             onClicked: settings.open()
                         }
                         ToolButton {
@@ -367,7 +367,7 @@ ApplicationWindow {
               text: {
                   const key = k => "<font color='" + (theme.colors.blue || theme.accent) + "'>" + k + "</font>"
                   return [[qsTr("Next/prev chat"), "Ctrl+↑/↓"], [qsTr("New"), "Ctrl+N"], [qsTr("Pop out"), "Ctrl+O"],
-                          [qsTr("Settings"), "Ctrl+,"], [qsTr("Reconnect"), "Ctrl+R"], [qsTr("Help"), "F1"],
+                          [qsTr("Settings"), "Ctrl+P"], [qsTr("Reconnect"), "Ctrl+R"], [qsTr("Help"), "F1"],
                           [qsTr("Quit"), "Ctrl+Q"]].map(h => h[0] + ": " + key(h[1])).join("  ")
               }
           }
@@ -605,7 +605,7 @@ ApplicationWindow {
                     { keys: "Ctrl+↑ / Ctrl+↓", action: qsTr("Previous or next conversation") },
                     { keys: "Ctrl+O", action: qsTr("Open the conversation in its own window (or double-click it)") },
                     { keys: "Ctrl+R", action: qsTr("Reconnect to the iPhone") },
-                    { keys: "Ctrl+,", action: qsTr("Settings") },
+                    { keys: "Ctrl+P", action: qsTr("Settings") },
                     { keys: "Ctrl+= / Ctrl+-", action: qsTr("Bigger or smaller text (Ctrl+0 resets)") },
                     { keys: "F1", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Ctrl+W", action: qsTr("Close the window") },

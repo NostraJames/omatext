@@ -811,9 +811,9 @@ private slots:
         QTRY_VERIFY(!discard->property("visible").toBool());
         QCOMPARE(compose->property("text").toString(), QString("hi"));
 
-        // Ctrl+, opens Settings, with the bar icon off until it's placed.
+        // Ctrl+P opens Settings, with the bar icon off until it's placed.
         auto *settings = window->findChild<QObject *>("settings");
-        QTest::keyClick(window, Qt::Key_Comma, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_P, Qt::ControlModifier);
         QTRY_VERIFY(settings->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!settings->property("visible").toBool());

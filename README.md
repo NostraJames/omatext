@@ -83,7 +83,7 @@ The service now starts every time you log in. Open the window from the launcher 
 
 ### 6. Add the bar icon (optional)
 
-In Omatext, open **Settings** (`Ctrl+,`) and set **Bar icon** to *Left*, *Center* or *Right*. Omatext adds itself to the bar with `omarchy plugin enable`. To remove the icon, set it back to *Off*.
+In Omatext, open **Settings** (`Ctrl+P`) and set **Bar icon** to *Left*, *Center* or *Right*. Omatext adds itself to the bar with `omarchy plugin enable`. To remove the icon, set it back to *Off*.
 
 ## Using it
 
@@ -94,7 +94,7 @@ In Omatext, open **Settings** (`Ctrl+,`) and set **Bar icon** to *Left*, *Center
 | `Ctrl+↑` / `Ctrl+↓` | Previous or next conversation |
 | `Ctrl+O` | Open the conversation in its own window |
 | `Ctrl+R` | Reconnect to the iPhone |
-| `Ctrl+,` | Settings |
+| `Ctrl+P` | Settings |
 | `Ctrl+=` / `Ctrl+-` | Bigger or smaller text (`Ctrl+0` resets) |
 | `F1` | Show or hide the shortcuts |
 | `Ctrl+W` / `Ctrl+Q` | Close the window / quit |
