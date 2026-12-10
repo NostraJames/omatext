@@ -1,3 +1,5 @@
+#include <QFont>
+#include <QSettings>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -16,6 +18,7 @@
 
 #include "backend.h"
 #include "messages.h"
+#include "sound.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -453,6 +456,8 @@ private slots:
         QCOMPARE(conversation->messages().first().toMap()["sender"].toString(), QString("Alex Rivera"));
         QVERIFY(conversation->messages().first().toMap()["showSender"].toBool());
         QCOMPARE(conversation->messages().last().toMap()["sender"].toString(), QString("Sam Okafor"));
+        QVERIFY(!conversation->messages().first().toMap()["newSpeaker"].toBool());
+        QVERIFY(conversation->messages().last().toMap()["newSpeaker"].toBool());
     }
 
     void lookIsRemembered() {
@@ -467,7 +472,70 @@ private slots:
         Backend again(dir.path() + "/data", "org.omarchy.Omatext.Test");
         again.setSettingsPath(dir.path() + "/settings.ini");
         QCOMPARE(again.look(), QString("terminal"));
+        again.setLook("lazygit");
+        Backend lazy(dir.path() + "/data", "org.omarchy.Omatext.Test");
+        lazy.setSettingsPath(dir.path() + "/settings.ini");
+        QCOMPARE(lazy.look(), QString("lazygit"));
         QVERIFY(!backend.monoFont().isEmpty());
+    }
+
+    void customSoundSitsBesideSettings() {
+        QCOMPARE(omatext::customSoundPath("/home/x/.config/omatext/settings.ini"),
+                 QString("/home/x/.config/omatext/sound.wav"));
+    }
+
+    void soundIsRemembered() {
+        QTemporaryDir dir;
+        const QString ini = dir.path() + "/settings.ini";
+        QVERIFY(omatext::soundEnabled(ini));
+        Backend backend(dir.path() + "/data", "org.omarchy.Omatext.Test");
+        backend.setSettingsPath(ini);
+        QVERIFY(backend.sound());
+        // Only off: turning it on plays the ping, which a test shouldn't.
+        backend.setSound(false);
+        QVERIFY(!backend.sound());
+        QVERIFY(!omatext::soundEnabled(ini));
+        Backend again(dir.path() + "/data", "org.omarchy.Omatext.Test");
+        again.setSettingsPath(ini);
+        QVERIFY(!again.sound());
+    }
+
+    void textScaleIsRememberedAndKeptInRange() {
+        QTemporaryDir dir;
+        const QString ini = dir.path() + "/settings.ini";
+        Backend backend(dir.path() + "/data", "org.omarchy.Omatext.Test");
+        backend.setSettingsPath(ini);
+        QCOMPARE(backend.textScale(), 1.0);
+        backend.setTextScale(1.24);
+        QCOMPARE(backend.textScale(), 1.2);
+        backend.setTextScale(9);
+        QCOMPARE(backend.textScale(), 1.6);
+        backend.setTextScale(0.1);
+        QCOMPARE(backend.textScale(), 0.8);
+        backend.setTextScale(1.3);
+        Backend again(dir.path() + "/data", "org.omarchy.Omatext.Test");
+        again.setSettingsPath(ini);
+        QCOMPARE(again.textScale(), 1.3);
+        // A hand-edited file with nonsense in it falls back to the normal size.
+        QSettings(ini, QSettings::IniFormat).setValue("textScale", "huge");
+        again.setSettingsPath(ini);
+        QCOMPARE(again.textScale(), 1.0);
+    }
+
+    void pingIsAWav() {
+        const QByteArray wav = omatext::pingWav();
+        QVERIFY(wav.startsWith("RIFF"));
+        QCOMPARE(wav.mid(8, 8), QByteArray("WAVEfmt "));
+        QCOMPARE(qFromLittleEndian<quint32>(wav.constData() + 4), quint32(wav.size() - 8));
+        QCOMPARE(qFromLittleEndian<quint32>(wav.constData() + 40), quint32(wav.size() - 44));
+        // Short enough to stay a ping, long enough to be heard.
+        const double seconds = (wav.size() - 44) / 2.0 / 44100;
+        QVERIFY(seconds > 0.3 && seconds < 1.5);
+        // Loud, but never clipped.
+        int peak = 0;
+        for (int i = 44; i + 1 < wav.size(); i += 2)
+            peak = std::max(peak, std::abs(int(qFromLittleEndian<qint16>(wav.constData() + i))));
+        QVERIFY(peak > 8000 && peak < 32767);
     }
 
     void backendReadsTheBarPosition() {
@@ -749,6 +817,13 @@ private slots:
         QTRY_VERIFY(settings->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!settings->property("visible").toBool());
+
+        // Ctrl+= makes the text bigger, Ctrl+0 puts it back.
+        const int normal = window->property("font").value<QFont>().pixelSize();
+        QTest::keyClick(window, Qt::Key_Equal, Qt::ControlModifier);
+        QTRY_VERIFY(window->property("font").value<QFont>().pixelSize() > normal);
+        QTest::keyClick(window, Qt::Key_0, Qt::ControlModifier);
+        QTRY_COMPARE(window->property("font").value<QFont>().pixelSize(), normal);
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, Qt::Key_F1);

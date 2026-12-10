@@ -1,4 +1,5 @@
 #include "backend.h"
+#include "sound.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -91,19 +92,51 @@ Backend::Backend(const QString &directory, const QString &service, QObject *pare
     setShellPaths(configDirectory() + "/omarchy/shell.json", configDirectory() + "/omarchy/plugins",
                   QStandardPaths::locate(QStandardPaths::GenericDataLocation, "omatext/omarchy-plugin/omatext-bar",
                                          QStandardPaths::LocateDirectory));
-    setSettingsPath(configDirectory() + "/omatext/settings.ini");
+    setSettingsPath(omatext::settingsPath());
     reload();
+}
+
+// 80% to 160% in steps of 10%; anything unreadable is the normal size.
+static qreal clampTextScale(qreal scale) {
+    if (!(scale > 0))
+        return 1.0;
+    return qBound(8, qRound(scale * 10), 16) / 10.0;
 }
 
 void Backend::setSettingsPath(const QString &path) {
     m_settingsPath = path;
     const QString look = QSettings(path, QSettings::IniFormat).value("look", "standard").toString();
-    m_look = look == "terminal" ? look : QString("standard");
+    m_look = (look == "terminal" || look == "lazygit") ? look : QString("standard");
+    m_sound = omatext::soundEnabled(path);
+    m_textScale = clampTextScale(QSettings(path, QSettings::IniFormat).value("textScale", 1.0).toDouble());
     emit lookChanged();
+    emit soundChanged();
+    emit textScaleChanged();
 }
 
+void Backend::setTextScale(qreal scale) {
+    scale = clampTextScale(scale);
+    if (qFuzzyCompare(scale, m_textScale))
+        return;
+    m_textScale = scale;
+    QSettings(m_settingsPath, QSettings::IniFormat).setValue("textScale", scale);
+    emit textScaleChanged();
+}
+
+void Backend::setSound(bool on) {
+    if (on == m_sound)
+        return;
+    m_sound = on;
+    QSettings(m_settingsPath, QSettings::IniFormat).setValue("sound", on);
+    emit soundChanged();
+    if (on)
+        previewSound();
+}
+
+void Backend::previewSound() { omatext::playPing(); }
+
 void Backend::setLook(const QString &look) {
-    if ((look != "standard" && look != "terminal") || look == m_look)
+    if ((look != "standard" && look != "terminal" && look != "lazygit") || look == m_look)
         return;
     m_look = look;
     QSettings(m_settingsPath, QSettings::IniFormat).setValue("look", look);
@@ -156,9 +189,11 @@ QVariantList Backend::messagesFor(const QString &key) const {
                      [](const omatext::Message &a, const omatext::Message &b) { return a.time < b.time; });
 
     // In a group, a received message says who wrote it, once per run of
-    // messages from the same person.
+    // messages from the same person. When the speaker changes (them -> you,
+    // you -> them, or another person in a group) the window leaves a blank line.
     QVariantList list;
     QString previousSender;
+    bool first = true;
     for (const omatext::Message &message : messages) {
         const QString senderKey = message.outgoing() ? QString() : omatext::conversationKey(message.address);
         QString sender;
@@ -173,8 +208,10 @@ QVariantList Backend::messagesFor(const QString &key) const {
                             {"outgoing", message.outgoing()},
                             {"status", message.status},
                             {"sender", sender},
-                            {"showSender", !sender.isEmpty() && senderKey != previousSender}};
+                            {"showSender", !sender.isEmpty() && senderKey != previousSender},
+                            {"newSpeaker", !first && senderKey != previousSender}};
         previousSender = senderKey;
+        first = false;
     }
     return list;
 }

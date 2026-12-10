@@ -28,10 +28,10 @@ Car stereos can read your texts aloud and send dictated replies. They do it with
 - **Live texts.** SMS and iMessages that arrive while the phone is connected show up within a second or two.
 - **Reply and start new chats.** Type a phone number or an email address. iOS decides whether each message goes out as an SMS or an iMessage, just as it does in a car.
 - **Contact names.** Omatext shows names instead of numbers once you turn on Sync Contacts.
-- **Desktop notifications.** Click one to open that conversation.
+- **Desktop notifications.** Click one to open that conversation. A second of retro teleprinter chatter and rising chirps plays with each new text; turn it off in Settings, or put your own WAV at `~/.config/omatext/sound.wav` to play that instead.
 - **Omarchy bar widget.** An unread count in the bar. Left-click it to see recent texts, right-click it to open Omatext.
 - **Pop-out conversations.** Open any chat in its own window with `Ctrl+O` or a double-click.
-- **Follows your Omarchy theme and language** while it runs. Choose the *Standard* look or a monospace *Terminal* look in Settings.
+- **Follows your Omarchy theme and language** while it runs. Choose the *Standard* look or a monospace *Terminal* look in Settings, and make the text bigger or smaller (80% to 160%).
 - **Private by default.** Messages are stored only on this computer, in files only your user can read.
 
 ## Requirements
@@ -95,6 +95,7 @@ In Omatext, open **Settings** (`Ctrl+,`) and set **Bar icon** to *Left*, *Center
 | `Ctrl+O` | Open the conversation in its own window |
 | `Ctrl+R` | Reconnect to the iPhone |
 | `Ctrl+,` | Settings |
+| `Ctrl+=` / `Ctrl+-` | Bigger or smaller text (`Ctrl+0` resets) |
 | `F1` | Show or hide the shortcuts |
 | `Ctrl+W` / `Ctrl+Q` | Close the window / quit |
 

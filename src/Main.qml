@@ -18,12 +18,17 @@ ApplicationWindow {
     Material.accent: theme.accent
     Material.background: theme.background
     Material.foreground: theme.foreground
+    // Text size from Settings; 14 px is Material's normal size, and the
+    // fixed sizes below scale with it.
+    font.pixelSize: Math.round(14 * backend.textScale)
     // The terminal look uses Omarchy's monospace font throughout.
     Binding on font.family {
-        when: backend.look === "terminal"
+        when: win.mono
         value: backend.monoFont
     }
 
+    readonly property bool lazygit: backend.look === "lazygit"
+    readonly property bool mono: backend.look === "terminal" || lazygit
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     readonly property color secondary: theme.colors.light_foreground || theme.colors.muted || theme.foreground
     readonly property color panel: theme.colors.lighter_background || theme.colors.selection || theme.background
@@ -99,6 +104,9 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+O"; enabled: !win.dialogOpen && win.current !== null; onActivated: win.popOut(backend.currentKey) }
     Shortcut { sequence: "Ctrl+R"; enabled: !win.dialogOpen; onActivated: backend.reconnect() }
     Shortcut { sequence: "Ctrl+,"; enabled: !win.dialogOpen; onActivated: settings.open() }
+    Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: backend.setTextScale(backend.textScale + 0.1) }
+    Shortcut { sequence: "Ctrl+-"; onActivated: backend.setTextScale(backend.textScale - 0.1) }
+    Shortcut { sequence: "Ctrl+0"; onActivated: backend.setTextScale(1) }
     Shortcut { sequences: ["F1", "Ctrl+?"]; onActivated: help.opened ? help.close() : help.open() }
     Shortcut { sequence: "Ctrl+W"; enabled: !win.dialogOpen; onActivated: win.close() }
     Shortcut { sequence: "Ctrl+Q"; enabled: !win.dialogOpen; onActivated: win.quit() }
@@ -108,21 +116,51 @@ ApplicationWindow {
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
 
-        RowLayout {
-            anchors.fill: parent
+        ColumnLayout {
+          anchors.fill: parent
+          spacing: 0
+
+          RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             spacing: 0
 
             // Conversations.
             Rectangle {
                 Layout.preferredWidth: 320
                 Layout.fillHeight: true
-                color: win.panel
+                color: win.lazygit ? "transparent" : win.panel
+
+                // Lazygit: a frame with its title on it, like a lazygit panel.
+                Rectangle {
+                    objectName: "listFrame"
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    visible: win.lazygit
+                    z: 1
+                    color: "transparent"
+                    radius: 6
+                    border.width: 1
+                    border.color: theme.colors.muted || theme.colors.selection
+                    Label {
+                        x: 14
+                        y: -height / 2
+                        leftPadding: 4
+                        rightPadding: 4
+                        text: "[1]-" + qsTr("Chats")
+                        color: theme.colors.muted || win.secondary
+                        font.bold: true
+                        background: Rectangle { color: theme.background }
+                    }
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
+                    anchors.margins: win.lazygit ? 8 : 0
                     spacing: 0
 
                     RowLayout {
+                        visible: !win.lazygit
                         Layout.fillWidth: true
                         Layout.margins: 16
                         Layout.bottomMargin: 4
@@ -130,13 +168,13 @@ ApplicationWindow {
                         Label {
                             Layout.fillWidth: true
                             text: qsTr("Messages")
-                            font.pixelSize: 22
+                            font.pixelSize: Math.round(22 * backend.textScale)
                             font.bold: true
                         }
                         ToolButton {
                             objectName: "settingsButton"
                             text: "⚙"
-                            font.pixelSize: 18
+                            font.pixelSize: Math.round(18 * backend.textScale)
                             focusPolicy: Qt.NoFocus
                             Material.roundedScale: theme.radius
                             ToolTip.visible: hovered
@@ -146,7 +184,7 @@ ApplicationWindow {
                         ToolButton {
                             objectName: "newButton"
                             text: "+"
-                            font.pixelSize: 20
+                            font.pixelSize: Math.round(20 * backend.textScale)
                             focusPolicy: Qt.NoFocus
                             Material.roundedScale: theme.radius
                             ToolTip.visible: hovered
@@ -178,7 +216,7 @@ ApplicationWindow {
                             text: win.statusText()
                             wrapMode: Text.Wrap
                             color: win.secondary
-                            font.pixelSize: 13
+                            font.pixelSize: Math.round(13 * backend.textScale)
                         }
                     }
 
@@ -192,7 +230,7 @@ ApplicationWindow {
                         text: qsTr("To see names instead of numbers, turn on Sync Contacts next to this computer in the iPhone's Bluetooth settings, then press Ctrl+R.")
                         wrapMode: Text.Wrap
                         color: win.secondary
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textScale)
                     }
 
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
@@ -212,7 +250,8 @@ ApplicationWindow {
                             readonly property bool unread: modelData.unread > 0
                             width: ListView.view.width
                             height: 64
-                            color: modelData.key === backend.currentKey ? theme.colors.selection : "transparent"
+                            color: modelData.key !== backend.currentKey ? "transparent"
+                                 : win.lazygit ? Qt.alpha(theme.colors.blue || theme.accent, 0.5) : theme.colors.selection
 
                             // Unread conversations carry a dot in the margin.
                             Rectangle {
@@ -236,14 +275,14 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     Label {
-                                        visible: backend.look === "terminal"
+                                        visible: win.mono
                                         text: row.modelData.key === backend.currentKey ? "❯" : " "
                                         color: theme.accent
                                     }
                                     Label {
                                         visible: row.modelData.group
-                                        text: backend.look === "terminal" ? "[g]" : "👥"
-                                        font.pixelSize: 13
+                                        text: win.mono ? "[g]" : "👥"
+                                        font.pixelSize: Math.round(13 * backend.textScale)
                                     }
                                     Label {
                                         Layout.fillWidth: true
@@ -254,7 +293,7 @@ ApplicationWindow {
                                     Label {
                                         text: pane.when(row.modelData.time)
                                         color: row.unread ? theme.accent : win.secondary
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.round(12 * backend.textScale)
                                     }
                                 }
                                 RowLayout {
@@ -279,7 +318,7 @@ ApplicationWindow {
                                             anchors.centerIn: parent
                                             text: row.modelData.unread.toLocaleString(Qt.locale(), 'f', 0)
                                             color: theme.accentForeground
-                                            font.pixelSize: 11
+                                            font.pixelSize: Math.round(11 * backend.textScale)
                                             font.bold: true
                                         }
                                     }
@@ -313,6 +352,25 @@ ApplicationWindow {
                 viewing: win.active
                 errorText: backend.error
             }
+          }
+
+          // Lazygit: the keys, along the bottom.
+          Label {
+              objectName: "keyHints"
+              visible: win.lazygit
+              Layout.fillWidth: true
+              Layout.leftMargin: 8
+              Layout.bottomMargin: 2
+              textFormat: Text.StyledText
+              elide: Text.ElideRight
+              color: theme.foreground
+              text: {
+                  const key = k => "<font color='" + (theme.colors.blue || theme.accent) + "'>" + k + "</font>"
+                  return [[qsTr("Next/prev chat"), "Ctrl+↑/↓"], [qsTr("New"), "Ctrl+N"], [qsTr("Pop out"), "Ctrl+O"],
+                          [qsTr("Settings"), "Ctrl+,"], [qsTr("Reconnect"), "Ctrl+R"], [qsTr("Help"), "F1"],
+                          [qsTr("Quit"), "Ctrl+Q"]].map(h => h[0] + ": " + key(h[1])).join("  ")
+              }
+          }
         }
     }
 
@@ -354,7 +412,7 @@ ApplicationWindow {
                       : qsTr("One number or email. Group texts can't be sent over Bluetooth.")
                 wrapMode: Text.Wrap
                 color: numberField.text.includes(",") ? theme.colors.red || win.secondary : win.secondary
-                font.pixelSize: 12
+                font.pixelSize: Math.round(12 * backend.textScale)
             }
         }
     }
@@ -389,7 +447,7 @@ ApplicationWindow {
                 text: qsTr("An icon in the Omarchy bar shows how many messages are unread. Click it to see them.")
                 wrapMode: Text.Wrap
                 color: win.secondary
-                font.pixelSize: 13
+                font.pixelSize: Math.round(13 * backend.textScale)
             }
             RowLayout {
                 spacing: 0
@@ -428,7 +486,8 @@ ApplicationWindow {
                 Repeater {
                     model: [
                         { value: "standard", label: qsTr("Standard") },
-                        { value: "terminal", label: qsTr("Terminal") }
+                        { value: "terminal", label: qsTr("Terminal") },
+                        { value: "lazygit", label: qsTr("Lazygit") }
                     ]
                     delegate: RadioButton {
                         required property var modelData
@@ -438,6 +497,63 @@ ApplicationWindow {
                         onClicked: backend.setLook(modelData.value)
                     }
                 }
+            }
+
+            Label {
+                Layout.topMargin: 16
+                text: qsTr("Sound")
+                font.bold: true
+            }
+            RowLayout {
+                spacing: 8
+                Switch {
+                    objectName: "soundSwitch"
+                    text: qsTr("Ping when a text arrives")
+                    checked: backend.sound
+                    onToggled: backend.setSound(checked)
+                }
+                ToolButton {
+                    objectName: "soundPreview"
+                    text: backend.look === "terminal" ? "[▶]" : "▶"
+                    enabled: backend.sound
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Play the sound")
+                    onClicked: backend.previewSound()
+                }
+            }
+
+            Label {
+                Layout.topMargin: 16
+                text: qsTr("Text size")
+                font.bold: true
+            }
+            RowLayout {
+                spacing: 8
+                SpinBox {
+                    id: textSize
+                    objectName: "textSize"
+                    from: 80
+                    to: 160
+                    stepSize: 10
+                    editable: true
+                    value: Math.round(backend.textScale * 100)
+                    textFromValue: (value, locale) => value + "%"
+                    valueFromText: (text, locale) => parseInt(text) || 100
+                    onValueModified: backend.setTextScale(value / 100)
+                }
+                ToolButton {
+                    objectName: "textSizeReset"
+                    text: qsTr("Reset")
+                    enabled: backend.textScale !== 1
+                    onClicked: backend.setTextScale(1)
+                }
+            }
+            Label {
+                Layout.preferredWidth: 360
+                text: qsTr("Ctrl+= and Ctrl+- change it anywhere; Ctrl+0 resets it.")
+                wrapMode: Text.Wrap
+                color: win.secondary
+                font.pixelSize: Math.round(13 * backend.textScale)
             }
         }
     }
@@ -490,6 +606,7 @@ ApplicationWindow {
                     { keys: "Ctrl+O", action: qsTr("Open the conversation in its own window (or double-click it)") },
                     { keys: "Ctrl+R", action: qsTr("Reconnect to the iPhone") },
                     { keys: "Ctrl+,", action: qsTr("Settings") },
+                    { keys: "Ctrl+= / Ctrl+-", action: qsTr("Bigger or smaller text (Ctrl+0 resets)") },
                     { keys: "F1", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Ctrl+W", action: qsTr("Close the window") },
                     { keys: "Ctrl+Q", action: qsTr("Quit") }

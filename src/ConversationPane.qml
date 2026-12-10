@@ -21,7 +21,9 @@ Item {
     readonly property bool connected: backend.state === "connected"
     // iOS delivers Bluetooth messages to one person only, so a group can't be answered.
     readonly property bool canReply: !(conversation && conversation.group)
-    readonly property bool terminal: backend.look === "terminal"
+    readonly property bool lazygit: backend.look === "lazygit"
+    // Lazygit is the terminal look in frames.
+    readonly property bool terminal: backend.look === "terminal" || lazygit
     readonly property color secondary: theme.colors.light_foreground || theme.colors.muted || theme.foreground
     readonly property color panel: theme.colors.lighter_background || theme.colors.selection || theme.background
 
@@ -73,12 +75,38 @@ Item {
         color: pane.secondary
     }
 
+    // Lazygit: this pane is the active panel, so its frame is green, and the
+    // conversation's name sits on the frame.
+    Rectangle {
+        objectName: "paneFrame"
+        anchors.fill: parent
+        anchors.margins: 4
+        visible: pane.lazygit
+        z: 1
+        color: "transparent"
+        radius: 6
+        border.width: 1
+        border.color: theme.colors.green || theme.accent
+        Label {
+            x: 14
+            y: -height / 2
+            leftPadding: 4
+            rightPadding: 4
+            text: "[2]-" + (pane.conversation ? pane.conversation.name : qsTr("Messages"))
+            color: theme.colors.green || theme.accent
+            font.bold: true
+            background: Rectangle { color: theme.background }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
+        anchors.margins: pane.lazygit ? 8 : 0
         spacing: 0
         visible: !!pane.conversation
 
         ColumnLayout {
+            visible: !pane.lazygit
             Layout.fillWidth: true
             Layout.margins: 16
             spacing: 0
@@ -86,7 +114,7 @@ Item {
                 objectName: "conversationName"
                 Layout.fillWidth: true
                 text: !pane.conversation ? "" : pane.terminal ? "# " + pane.conversation.name : pane.conversation.name
-                font.pixelSize: 18
+                font.pixelSize: Math.round(18 * backend.textScale)
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -99,12 +127,12 @@ Item {
                     : pane.conversation.group ? qsTr("Group with %Ln people", "", people + 1)
                     : pane.conversation.address !== pane.conversation.name ? pane.conversation.address : ""
                 color: pane.secondary
-                font.pixelSize: 13
+                font.pixelSize: Math.round(13 * backend.textScale)
                 elide: Text.ElideRight
             }
         }
 
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
+        Rectangle { visible: !pane.lazygit; Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
 
         ListView {
             id: messageList
@@ -124,8 +152,16 @@ Item {
                 id: entry
                 required property var modelData
                 width: ListView.view.width
-                height: pane.terminal ? line.height
-                    : senderLine.height + bubble.height + (statusLine.visible ? statusLine.height + 2 : 0)
+                // A blank line where the speaker changes (them -> you and back).
+                readonly property real gap: entry.modelData.newSpeaker ? Math.round(lineMetrics.height) : 0
+                height: gap + (pane.terminal ? line.height
+                    : senderLine.height + bubble.height + (statusLine.visible ? statusLine.height + 2 : 0))
+
+                FontMetrics {
+                    id: lineMetrics
+                    font.family: pane.terminal ? backend.monoFont : body.font.family
+                    font.pixelSize: pane.terminal ? Math.round(14 * backend.textScale) : body.font.pixelSize
+                }
 
                 // Terminal: one line per message, like a chat log in a shell.
                 // "21:04  alex ❯ see you there"
@@ -133,11 +169,12 @@ Item {
                     id: line
                     visible: pane.terminal
                     x: 16
+                    y: entry.gap
                     width: entry.width - 32
                     wrapMode: Text.Wrap
                     textFormat: Text.StyledText
                     font.family: backend.monoFont
-                    font.pixelSize: 14
+                    font.pixelSize: Math.round(14 * backend.textScale)
                     color: theme.foreground
                     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
                     readonly property string who: entry.modelData.outgoing ? qsTr("you")
@@ -155,11 +192,12 @@ Item {
                 Label {
                     id: senderLine
                     x: 28
+                    y: entry.gap
                     height: entry.modelData.showSender && !pane.terminal ? implicitHeight + 2 : 0
                     visible: entry.modelData.showSender && !pane.terminal
                     text: entry.modelData.sender
                     color: pane.secondary
-                    font.pixelSize: 12
+                    font.pixelSize: Math.round(12 * backend.textScale)
                 }
 
                 Rectangle {
@@ -201,7 +239,7 @@ Item {
                     visible: !pane.terminal && (entry.modelData.status === "sending" || entry.modelData.status === "failed")
                     text: entry.modelData.status === "failed" ? qsTr("Not sent") : qsTr("Sending…")
                     color: entry.modelData.status === "failed" ? (theme.colors.red || theme.foreground) : pane.secondary
-                    font.pixelSize: 12
+                    font.pixelSize: Math.round(12 * backend.textScale)
                 }
             }
         }
@@ -233,7 +271,7 @@ Item {
                 text: qsTr("you") + "@" + (backend.phone || "iphone")
                 color: theme.colors.green || theme.accent
                 font.family: backend.monoFont
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textScale)
                 font.bold: true
             }
             Text {
@@ -241,7 +279,7 @@ Item {
                 text: " " + pane.promptPath + " "
                 color: theme.colors.blue || theme.foreground
                 font.family: backend.monoFont
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textScale)
                 font.bold: true
             }
             Text {
@@ -249,7 +287,7 @@ Item {
                 text: "❯ "
                 color: pane.connected ? theme.accent : (theme.colors.red || theme.foreground)
                 font.family: backend.monoFont
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textScale)
                 font.bold: true
             }
             TextInput {
@@ -260,7 +298,7 @@ Item {
                 selectionColor: theme.colors.selection
                 selectedTextColor: theme.foreground
                 font.family: backend.monoFont
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textScale)
                 clip: true
                 focus: pane.terminal
                 readOnly: !pane.canReply

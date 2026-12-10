@@ -5,6 +5,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QKeySequence>
@@ -20,6 +21,7 @@
 #include "messages.h"
 #include "notifier.h"
 #include "phone.h"
+#include "sound.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -41,6 +43,15 @@ int runDaemon(QGuiApplication &app) {
     Phone phone(&store);
     Notifier notifier;
     QObject::connect(&phone, &Phone::received, &notifier, &Notifier::notify);
+    // Read on each text, so the switch in Settings applies without a restart.
+    // A burst of texts (catching up after a reconnect) pings once, not over itself.
+    QElapsedTimer lastPing;
+    QObject::connect(&phone, &Phone::received, &app, [&lastPing] {
+        if (!omatext::soundEnabled() || (lastPing.isValid() && lastPing.elapsed() < 1500))
+            return;
+        lastPing.start();
+        omatext::playPing();
+    });
     bus.registerObject("/", &phone, QDBusConnection::ExportScriptableSlots);
     phone.start();
     return app.exec();

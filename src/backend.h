@@ -66,8 +66,13 @@ class Backend : public QObject {
     Q_PROPERTY(bool contactsMissing READ contactsMissing NOTIFY statusChanged)
     Q_PROPERTY(bool serviceRunning READ serviceRunning NOTIFY statusChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
-    // How the window looks: "standard" (bubbles) or "terminal" (like Omarchy's terminal).
+    // How the window looks: "standard" (bubbles), "terminal" (like Omarchy's terminal) or "lazygit"
+    // (the terminal look in bordered, numbered panels with a key hint bar).
     Q_PROPERTY(QString look READ look NOTIFY lookChanged)
+    // Whether a new text makes a ping (the daemon plays it).
+    Q_PROPERTY(bool sound READ sound NOTIFY soundChanged)
+    // How big the text is, as a share of the normal size: 0.8 to 1.6.
+    Q_PROPERTY(qreal textScale READ textScale NOTIFY textScaleChanged)
     // The desktop's monospace font, which Omarchy's terminal uses.
     Q_PROPERTY(QString monoFont READ monoFont CONSTANT)
     // A conversation to open in its own window at launch, instead of the main window.
@@ -131,6 +136,13 @@ public:
     QString look() const { return m_look; }
     QString monoFont() const;
     Q_INVOKABLE void setLook(const QString &look);
+    bool sound() const { return m_sound; }
+    // Turning it on plays the ping, so you hear what you picked.
+    Q_INVOKABLE void setSound(bool on);
+    Q_INVOKABLE void previewSound();
+    qreal textScale() const { return m_textScale; }
+    // Kept within 80% to 160%, in steps of 10%.
+    Q_INVOKABLE void setTextScale(qreal scale);
     // Where Omatext keeps its own settings; tests use a temp file.
     void setSettingsPath(const QString &path);
     void setLaunchWindow(const QString &key) { m_launchWindow = key; }
@@ -147,6 +159,8 @@ signals:
     void barChanged();
     void windowRequested(const QString &key);
     void lookChanged();
+    void soundChanged();
+    void textScaleChanged();
 
 private:
     void reload();
@@ -175,6 +189,8 @@ private:
     QString m_launchWindow;
     QString m_settingsPath;
     QString m_look = "standard";
+    bool m_sound = true;
+    qreal m_textScale = 1.0;
 };
 
 // The running window's D-Bus face, so a second launch (or a click on a
